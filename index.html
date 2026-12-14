@@ -98,7 +98,11 @@ label{font-weight:600;font-size:14px;display:grid;gap:4px}
 <textarea id="imp" rows="4" placeholder="백업한 내용을 여기에 붙여넣기"></textarea>
 <div class="bar" style="margin-top:8px"><button class="btn pri" id="doimp">가져오기</button></div>
 </div>
-<p class="note">카카오내비 버튼은 주소를 복사한 뒤 카카오내비를 열어요. 검색창에 붙여넣으세요. 지도 버튼은 카카오맵에서 주소를 바로 검색해요.</p>
+<div class="card">
+<label>카카오내비 단축어 이름 <input id="nvname" placeholder="내비열기"></label>
+<p class="note">카카오내비 버튼을 누르면 이 단축어가 주소를 복사하고 카카오내비를 열어요. 내비 검색창에 붙여넣으세요. 지도 버튼은 카카오맵에서 주소를 바로 검색해요.</p>
+<button class="btn pri" id="savenv">저장</button>
+</div>
 </section>
 </main>
 
@@ -121,14 +125,14 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF='안녕하세요, 쉐프삼촌입니다.\n\n금일 음식 배달 완료했습니다.\n\n정성을 담아 만든 음식 맛있게 드시고 행복한 하루 되세요!^^';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const S={stops:{},plan:{ids:[],done:[],date:today()},msg:DEF,ready:false};
+const S={nv:'내비열기',stops:{},plan:{ids:[],done:[],date:today()},msg:DEF,sc:{on:false,name:'배송문자'},ready:false};
 let db=null,mode='local',tab='today',editId=null;
 const ua=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&'ontouchend' in document),isAnd=/Android/.test(ua);
 
 /* ---------- storage ---------- */
 const LS='banchan-v1';
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify({stops:S.stops,plan:S.plan,msg:S.msg,sc:S.sc}))}catch(e){toast('저장이 안 됐어요. 사파리 개인정보 보호 모드를 꺼주세요.')}}
-function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o){S.stops=o.stops||{};S.plan=o.plan||S.plan;S.msg=o.msg||DEF;if(o.sc)S.sc=o.sc}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({stops:S.stops,plan:S.plan,msg:S.msg,sc:S.sc,nv:S.nv}))}catch(e){toast('저장이 안 됐어요. 사파리 개인정보 보호 모드를 꺼주세요.')}}
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o){S.stops=o.stops||{};S.plan=o.plan||S.plan;S.msg=o.msg||DEF;if(o.sc)S.sc=o.sc;if(o.nv)S.nv=o.nv}}catch(e){}}
 const savePlan=lsSave,saveStop=lsSave;
 function importData(txt){
   let o;try{o=JSON.parse(txt.trim())}catch(e){toast('형식이 맞지 않아요. 백업 내용을 그대로 붙여넣어 주세요.');return false}
@@ -148,11 +152,8 @@ function startDb(){
 /* ---------- helpers ---------- */
 const tel=p=>String(p||'').replace(/[^0-9+]/g,'');
 function smsHref(s){if(S.sc.on)return 'shortcuts://run-shortcut?name='+encodeURIComponent(S.sc.name)+'&input=text&text='+encodeURIComponent(tel(s.phone));const b=encodeURIComponent(S.msg.replaceAll('{이름}',s.name||''));return 'sms:'+tel(s.phone)+(isIOS?'&':'?')+'body='+b}
-const mapHref=s=>(isIOS||isAnd)?'kakaomap://search?q='+encodeURIComponent(s.addr):'https://map.kakao.com/link/search/'+encodeURIComponent(s.addr);
-function naviHref(){
-  if(isAnd)return 'intent://#Intent;package=com.locnall.KimGiSa;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=com.locnall.KimGiSa')+';end';
-  return 'kakaonavi-sdk://';
-}
+const mapHref=s=>'https://map.kakao.com/link/search/'+encodeURIComponent(s.addr);
+function naviHref(s){return 'shortcuts://run-shortcut?name='+encodeURIComponent(S.nv||'내비열기')+'&input=text&text='+encodeURIComponent(s.addr)}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3500)}
 const sorted=()=>Object.entries(S.stops).sort((a,b)=>(a[1].n??9999)-(b[1].n??9999)||String(a[1].name).localeCompare(b[1].name,'ko'));
 
@@ -170,8 +171,8 @@ function render(){
     h+='<ol>'+ids.map((id,i)=>{const s=S.stops[id],dn=S.plan.done.includes(id);return `<li class="card${dn?' done':''}">
 <div class="top"><span class="num">${i+1}</span><div class="who"><div class="nm">${esc(s.name)}</div><div class="ad">${esc(s.addr)}</div><div class="ph">${esc(s.phone)}</div>${s.memo?`<div class="memo">${esc(s.memo)}</div>`:''}</div>
 <div class="mv"><button class="btn sm" data-a="up" data-id="${esc(id)}" aria-label="위로" ${i?'':'disabled'}>▲</button><button class="btn sm" data-a="down" data-id="${esc(id)}" aria-label="아래로" ${i<ids.length-1?'':'disabled'}>▼</button></div></div>
-<div class="acts"><a class="btn nav" data-a="navi" data-id="${esc(id)}" href="${naviHref()}">카카오내비</a><a class="btn" href="${esc(smsHref(s))}">문자</a><button class="btn${dn?'':' pri'}" data-a="done" data-id="${esc(id)}">${dn?'되돌리기':'배송 완료'}</button>
-<a class="btn" href="${esc(mapHref(s))}">지도</a><a class="btn" href="tel:${esc(tel(s.phone))}">전화</a><button class="btn" data-a="rm" data-id="${esc(id)}">빼기</button></div></li>`}).join('')+'</ol>';
+<div class="acts"><a class="btn nav" data-a="navi" data-id="${esc(id)}" href="${esc(naviHref(s))}">카카오내비</a><a class="btn" href="${esc(smsHref(s))}">문자</a><button class="btn${dn?'':' pri'}" data-a="done" data-id="${esc(id)}">${dn?'되돌리기':'배송 완료'}</button>
+<a class="btn" href="${esc(mapHref(s))}" target="_blank" rel="noopener">지도</a><a class="btn" href="tel:${esc(tel(s.phone))}">전화</a><button class="btn" data-a="rm" data-id="${esc(id)}">빼기</button></div></li>`}).join('')+'</ol>';
     h+=`<div class="bar" style="margin-top:6px"><button class="btn" data-a="book">+ 배송지 더 고르기</button><button class="btn" data-a="clear">목록 비우기</button></div>`;
   }
   $('#v-today').innerHTML=h;
@@ -183,7 +184,7 @@ function render(){
 <label class="chk"><input type="checkbox" data-a="pick" data-id="${esc(id)}" ${on?'checked':''}><span class="who"><span class="nm">${esc(s.name)}</span>${on?` <span class="ph">· ${k}번째</span>`:''}<div class="ad">${esc(s.addr)}</div><div class="ph">${esc(s.phone)}</div>${s.memo?`<div class="memo">${esc(s.memo)}</div>`:''}</span></label>
 <button class="btn sm" data-a="edit" data-id="${esc(id)}">수정</button></li>`}).join(''):`<li class="empty">${all.length?'검색 결과가 없어요.':'아직 등록된 주소가 없어요. + 주소 추가를 누르세요.'}</li>`;
   if(document.activeElement!==$('#msg'))$('#msg').value=S.msg;
-  $('#scon').checked=!!S.sc.on;if(document.activeElement!==$('#scname'))$('#scname').value=S.sc.name||'배송문자';
+  $('#scon').checked=!!S.sc.on;if(document.activeElement!==$('#nvname'))$('#nvname').value=S.nv||'내비열기';if(document.activeElement!==$('#scname'))$('#scname').value=S.sc.name||'배송문자';
 }
 
 /* ---------- actions ---------- */
@@ -228,6 +229,7 @@ $('#del').onclick=e=>{
 };
 $('#savemsg').onclick=()=>{S.msg=$('#msg').value.trim()||DEF;lsSave();toast('문구를 저장했어요.')};
 $('#savesc').onclick=()=>{S.sc={on:$('#scon').checked,name:$('#scname').value.trim()||'배송문자'};lsSave();render();toast(S.sc.on?'이제 문자 버튼이 단축어로 바로 보내요.':'문자 버튼이 문자앱을 열어요.')};
+$('#savenv').onclick=()=>{S.nv=$('#nvname').value.trim()||'내비열기';lsSave();render();toast('저장했어요.')};
 $('#exp').onclick=()=>{const t=exportText();try{navigator.clipboard.writeText(t).then(()=>toast('백업 내용을 복사했어요. 메모 앱에 붙여넣어 두세요.'),()=>{$('#imp').value=t;toast('복사가 안 돼서 아래 칸에 넣어뒀어요.')})}catch(e){$('#imp').value=t}};
 $('#doimp').onclick=()=>{if(importData($('#imp').value)){$('#imp').value='';show('book')}};
 
