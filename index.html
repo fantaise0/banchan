@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="반찬배송">
+<meta name="theme-color" content="#c8372a">
+<meta name="robots" content="noindex">
+<title>반찬 배송 체크리스트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16110f);--ink:light-dark(#1d1512,#f4ece8);--mut:light-dark(#76655e,#b3a49d);--red:#c8372a;--red2:light-dark(#fbe9e5,#3a1d18);--line:light-dark(#eadfdb,#332824);--card:light-dark(#fff,#1f1815);--yel:#f2b705;--nav:#fee500}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+header{background:var(--red);color:#fff;padding:18px 16px 0}
+header .in,main{max-width:720px;margin:0 auto}
+h1{font-size:32px;line-height:1.05;margin:0 0 4px;font-weight:700}
+.sub{opacity:.9;margin:0 0 14px;font-size:15px}
+nav{display:flex;gap:4px}
+nav button{flex:1;border:0;background:transparent;color:#fff;padding:12px 8px;font-weight:600;border-radius:12px 12px 0 0;min-height:48px;opacity:.85;cursor:pointer}
+nav button[aria-selected=true]{background:var(--bg);color:var(--red);opacity:1}
+main{padding:14px 12px 100px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar input{flex:1 1 180px}
+input,textarea{width:100%;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+.btn{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.nav{background:var(--nav);border-color:var(--nav);color:#191600}
+.btn.sm{padding:6px 10px;min-height:44px;min-width:44px}
+ol,ul{list-style:none;margin:0;padding:0}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.top{display:flex;gap:10px;align-items:flex-start}
+.num{flex:none;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700}
+.who{flex:1}
+.nm{font-weight:700;font-size:18px}
+.ad{margin:2px 0}
+.ph{color:var(--mut);font-size:15px}
+.memo{background:var(--red2);border-radius:8px;padding:6px 9px;margin-top:6px;font-size:15px;white-space:pre-wrap}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.mv{display:flex;flex-direction:column;gap:4px}
+.done{opacity:.55}.done .nm{text-decoration:line-through}
+.chk{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.chk input{width:26px;height:26px;margin:4px 0 0;accent-color:var(--red);flex:none}
+.row{display:flex;gap:8px;align-items:center}
+.row .chk{flex:1}
+.empty{text-align:center;color:var(--mut);padding:40px 16px}
+.note{font-size:13px;color:var(--mut)}
+.warn{background:var(--red2);border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+dialog{border:0;border-radius:16px;padding:0;width:min(520px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog form{padding:16px;display:grid;gap:10px}
+dialog h2{margin:0;font-size:22px}
+label{font-weight:600;font-size:14px;display:grid;gap:4px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d1512;color:#fff;padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.cnt{font-size:14px;color:var(--mut);margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>오늘 배송</h1>
+<p class="sub" id="sub">불러오는 중…</p>
+<nav role="tablist">
+<button role="tab" id="t-today" aria-selected="true">오늘 배송</button>
+<button role="tab" id="t-book" aria-selected="false">주소록</button>
+<button role="tab" id="t-set" aria-selected="false">설정</button>
+</nav>
+</div></header>
+<main>
+<section id="v-today"></section>
+<section id="v-book" hidden>
+<div class="bar"><input id="q" type="search" placeholder="이름·주소·전화 검색"><button class="btn pri" id="add">+ 주소 추가</button></div>
+<p class="cnt" id="bcnt"></p>
+<ul id="book"></ul>
+</section>
+<section id="v-set" hidden>
+<div class="card">
+<label>문자 기본 문구 <textarea id="msg" rows="5"></textarea></label>
+<p class="note">{이름} 이라고 쓰면 받는 분 이름으로 바뀌어요.</p>
+<button class="btn pri" id="savemsg">문구 저장</button>
+</div>
+<div class="card">
+<label class="chk" style="font-weight:700"><input type="checkbox" id="scon"><span>아이폰 단축어로 바로 보내기<br><span class="note" style="font-weight:400">켜면 '문자' 버튼이 단축어를 실행해서 확인 없이 바로 보내요. 이때 문구는 단축어 안에 적은 문구예요. 끄면 문구가 채워진 문자앱이 열리고 전송만 누르면 돼요.</span></span></label>
+<label style="margin-top:10px">단축어 이름 <input id="scname" placeholder="배송문자"></label>
+<button class="btn pri" id="savesc" style="margin-top:10px">저장</button>
+</div>
+<div class="card">
+<p style="margin:0 0 6px;font-weight:700">주소록 백업과 가져오기</p>
+<p class="note" style="margin:0 0 8px">주소록은 이 폰 안에만 저장돼요. 가끔 '백업 복사'를 눌러 메모 앱 등에 붙여넣어 두세요. 가져오기는 지금 목록을 붙여넣은 내용으로 바꿔요.</p>
+<div class="bar"><button class="btn" id="exp">백업 복사</button></div>
+<textarea id="imp" rows="4" placeholder="백업한 내용을 여기에 붙여넣기"></textarea>
+<div class="bar" style="margin-top:8px"><button class="btn pri" id="doimp">가져오기</button></div>
+</div>
+<p class="note">카카오내비 버튼은 주소를 복사한 뒤 카카오내비를 열어요. 검색창에 붙여넣으세요. 지도 버튼은 카카오맵에서 주소를 바로 검색해요.</p>
+</section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="f">
+<h2 id="dt">주소 추가</h2>
+<label>이름 <input name="name" required></label>
+<label>전화번호 <input name="phone" type="tel" inputmode="tel"></label>
+<label>주소 (내비 검색에 쓰여요) <input name="addr" required></label>
+<label>메모 (공동현관 비번, 배송 요일 등) <textarea name="memo" rows="3"></textarea></label>
+<div class="row" style="justify-content:space-between;flex-wrap:wrap">
+<button type="button" class="btn" id="del">삭제</button>
+<span class="row"><button type="button" class="btn" id="cancel">취소</button><button class="btn pri" id="ok">저장</button></span>
+</div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF='안녕하세요, 쉐프삼촌입니다.\n\n금일 음식 배달 완료했습니다.\n\n정성을 담아 만든 음식 맛있게 드시고 행복한 하루 되세요!^^';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const S={stops:{},plan:{ids:[],done:[],date:today()},msg:DEF,ready:false};
+let db=null,mode='local',tab='today',editId=null;
+const ua=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&'ontouchend' in document),isAnd=/Android/.test(ua);
+
+/* ---------- storage ---------- */
+const LS='banchan-v1';
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({stops:S.stops,plan:S.plan,msg:S.msg,sc:S.sc}))}catch(e){toast('저장이 안 됐어요. 사파리 개인정보 보호 모드를 꺼주세요.')}}
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o){S.stops=o.stops||{};S.plan=o.plan||S.plan;S.msg=o.msg||DEF;if(o.sc)S.sc=o.sc}}catch(e){}}
+const savePlan=lsSave,saveStop=lsSave;
+function importData(txt){
+  let o;try{o=JSON.parse(txt.trim())}catch(e){toast('형식이 맞지 않아요. 백업 내용을 그대로 붙여넣어 주세요.');return false}
+  const arr=Array.isArray(o)?o:Array.isArray(o.stops)?o.stops:o.stops?Object.values(o.stops):null;
+  if(!arr||!arr.length){toast('가져올 주소가 없어요.');return false}
+  const st={};arr.forEach((x,i)=>{st['s'+String(i+1).padStart(2,'0')]={n:i+1,name:String(x.name||''),phone:String(x.phone||''),addr:String(x.addr||''),memo:String(x.memo||'')}});
+  S.stops=st;S.plan={ids:[],done:[],date:today()};if(o.msg)S.msg=String(o.msg);lsSave();render();toast(arr.length+'곳을 가져왔어요.');return true;
+}
+function exportText(){return JSON.stringify({msg:S.msg,stops:sorted().map(([id,s])=>({name:s.name,phone:s.phone,addr:s.addr,memo:s.memo}))})}
+function startDb(){
+  lsLoad();
+  const m=location.hash.match(/^#data=(.+)$/);
+  if(m){try{const t=decodeURIComponent(escape(atob(decodeURIComponent(m[1]))));if(!Object.keys(S.stops).length||confirm('지금 주소록을 링크의 내용으로 바꿀까요?'))importData(t)}catch(e){toast('링크를 읽지 못했어요.')}history.replaceState(null,'',location.pathname)}
+  S.ready=true;render();
+}
+
+/* ---------- helpers ---------- */
+const tel=p=>String(p||'').replace(/[^0-9+]/g,'');
+function smsHref(s){if(S.sc.on)return 'shortcuts://run-shortcut?name='+encodeURIComponent(S.sc.name)+'&input=text&text='+encodeURIComponent(tel(s.phone));const b=encodeURIComponent(S.msg.replaceAll('{이름}',s.name||''));return 'sms:'+tel(s.phone)+(isIOS?'&':'?')+'body='+b}
+const mapHref=s=>(isIOS||isAnd)?'kakaomap://search?q='+encodeURIComponent(s.addr):'https://map.kakao.com/link/search/'+encodeURIComponent(s.addr);
+function naviHref(){
+  if(isAnd)return 'intent://#Intent;package=com.locnall.KimGiSa;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=com.locnall.KimGiSa')+';end';
+  return 'kakaonavi-sdk://';
+}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3500)}
+const sorted=()=>Object.entries(S.stops).sort((a,b)=>(a[1].n??9999)-(b[1].n??9999)||String(a[1].name).localeCompare(b[1].name,'ko'));
+
+/* ---------- render ---------- */
+function render(){
+  const ids=S.plan.ids.filter(id=>S.stops[id]);
+  const left=ids.filter(id=>!S.plan.done.includes(id)).length;
+  const d=new Date();
+  $('#sub').textContent=S.ready?`${d.getMonth()+1}월 ${d.getDate()}일 · ${ids.length}곳 중 ${left}곳 남음`:'불러오는 중…';
+  // today
+  let h='';
+  if(S.plan.date!==today()&&ids.length)h+=`<div class="warn"><span>${esc(S.plan.date)}에 만든 목록이에요.</span><button class="btn sm" data-a="reset">새로 시작</button></div>`;
+  if(!ids.length)h+=`<div class="empty">${S.ready?'오늘 배송지가 없어요.<br>주소록에서 오늘 갈 곳을 체크하세요.':'불러오는 중…'}<br><br>${S.ready?'<button class="btn pri" data-a="book">주소록 열기</button>':''}</div>`;
+  else{
+    h+='<ol>'+ids.map((id,i)=>{const s=S.stops[id],dn=S.plan.done.includes(id);return `<li class="card${dn?' done':''}">
+<div class="top"><span class="num">${i+1}</span><div class="who"><div class="nm">${esc(s.name)}</div><div class="ad">${esc(s.addr)}</div><div class="ph">${esc(s.phone)}</div>${s.memo?`<div class="memo">${esc(s.memo)}</div>`:''}</div>
+<div class="mv"><button class="btn sm" data-a="up" data-id="${esc(id)}" aria-label="위로" ${i?'':'disabled'}>▲</button><button class="btn sm" data-a="down" data-id="${esc(id)}" aria-label="아래로" ${i<ids.length-1?'':'disabled'}>▼</button></div></div>
+<div class="acts"><a class="btn nav" data-a="navi" data-id="${esc(id)}" href="${naviHref()}">카카오내비</a><a class="btn" href="${esc(smsHref(s))}">문자</a><button class="btn${dn?'':' pri'}" data-a="done" data-id="${esc(id)}">${dn?'되돌리기':'배송 완료'}</button>
+<a class="btn" href="${esc(mapHref(s))}">지도</a><a class="btn" href="tel:${esc(tel(s.phone))}">전화</a><button class="btn" data-a="rm" data-id="${esc(id)}">빼기</button></div></li>`}).join('')+'</ol>';
+    h+=`<div class="bar" style="margin-top:6px"><button class="btn" data-a="book">+ 배송지 더 고르기</button><button class="btn" data-a="clear">목록 비우기</button></div>`;
+  }
+  $('#v-today').innerHTML=h;
+  // book
+  const term=$('#q').value.trim().toLowerCase();
+  const all=sorted(),list=all.filter(([id,s])=>!term||[s.name,s.addr,s.phone,s.memo].join(' ').toLowerCase().includes(term));
+  $('#bcnt').textContent=`전체 ${all.length}곳 · 오늘 ${ids.length}곳 선택됨 (체크한 순서대로 오늘 목록에 들어가요)`;
+  $('#book').innerHTML=list.length?list.map(([id,s])=>{const on=S.plan.ids.includes(id),k=on?S.plan.ids.indexOf(id)+1:'';return `<li class="card row">
+<label class="chk"><input type="checkbox" data-a="pick" data-id="${esc(id)}" ${on?'checked':''}><span class="who"><span class="nm">${esc(s.name)}</span>${on?` <span class="ph">· ${k}번째</span>`:''}<div class="ad">${esc(s.addr)}</div><div class="ph">${esc(s.phone)}</div>${s.memo?`<div class="memo">${esc(s.memo)}</div>`:''}</span></label>
+<button class="btn sm" data-a="edit" data-id="${esc(id)}">수정</button></li>`}).join(''):`<li class="empty">${all.length?'검색 결과가 없어요.':'아직 등록된 주소가 없어요. + 주소 추가를 누르세요.'}</li>`;
+  if(document.activeElement!==$('#msg'))$('#msg').value=S.msg;
+  $('#scon').checked=!!S.sc.on;if(document.activeElement!==$('#scname'))$('#scname').value=S.sc.name||'배송문자';
+}
+
+/* ---------- actions ---------- */
+function show(t){tab=t;for(const k of ['today','book','set']){$('#v-'+k).hidden=k!==t;$('#t-'+k).setAttribute('aria-selected',k===t)}window.scrollTo(0,0)}
+$('#t-today').onclick=()=>show('today');$('#t-book').onclick=()=>show('book');$('#t-set').onclick=()=>show('set');
+$('#q').oninput=render;
+function freshDay(){if(S.plan.date!==today()){S.plan={ids:[],done:[],date:today()}}}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,id=b.dataset.id,P=S.plan;
+  if(a==='pick'){if(P.date!==today()){P.date=today();P.done=[]}const i=P.ids.indexOf(id);if(b.checked&&i<0)P.ids.push(id);if(!b.checked&&i>=0){P.ids.splice(i,1);P.done=P.done.filter(x=>x!==id)}savePlan();render();return}
+  if(a==='navi'){const s=S.stops[id];if(navigator.clipboard)navigator.clipboard.writeText(s.addr).then(()=>toast('주소를 복사했어요. 카카오내비 검색창에 붙여넣으세요.'),()=>toast('복사가 안 됐어요. 주소: '+s.addr));else toast('주소: '+s.addr);return}
+  if(a==='up'||a==='down'){const i=P.ids.indexOf(id),j=a==='up'?i-1:i+1;if(i<0||j<0||j>=P.ids.length)return;[P.ids[i],P.ids[j]]=[P.ids[j],P.ids[i]];savePlan();render();return}
+  if(a==='done'){P.done=P.done.includes(id)?P.done.filter(x=>x!==id):[...P.done,id];savePlan();render();return}
+  if(a==='rm'){P.ids=P.ids.filter(x=>x!==id);P.done=P.done.filter(x=>x!==id);savePlan();render();toast('오늘 목록에서 뺐어요. 주소록에는 남아 있어요.');return}
+  if(a==='clear'||a==='reset'){if(a==='clear'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 비워요';return}S.plan={ids:[],done:[],date:today()};savePlan();render();if(a==='reset')show('book');return}
+  if(a==='book'){show('book');return}
+  if(a==='edit'){openDlg(id);return}
+});
+$('#add').onclick=()=>openDlg(null);
+function openDlg(id){
+  editId=id;const f=$('#f'),s=id?S.stops[id]:{};
+  $('#dt').textContent=id?'주소 수정':'주소 추가';
+  for(const k of ['name','phone','addr','memo'])f.elements[k].value=s[k]||'';
+  $('#del').hidden=!id;$('#del').textContent='삭제';delete $('#del').dataset.sure;
+  $('#dlg').showModal();
+}
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#f').onsubmit=e=>{
+  e.preventDefault();const f=e.target,o={};
+  for(const k of ['name','phone','addr','memo'])o[k]=f.elements[k].value.trim();
+  if(!o.name||!o.addr)return;
+  let id=editId;
+  if(id)o.n=S.stops[id].n;else{id='s'+Date.now().toString(36);o.n=Math.max(0,...Object.values(S.stops).map(x=>x.n||0))+1}
+  S.stops[id]=o;saveStop(id);$('#dlg').close();render();toast('저장했어요.');
+};
+$('#del').onclick=e=>{
+  const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 삭제할까요? 한 번 더';return}
+  const id=editId;delete S.stops[id];saveStop(id);
+  if(S.plan.ids.includes(id)){S.plan.ids=S.plan.ids.filter(x=>x!==id);S.plan.done=S.plan.done.filter(x=>x!==id);savePlan()}
+  $('#dlg').close();render();toast('삭제했어요.');
+};
+$('#savemsg').onclick=()=>{S.msg=$('#msg').value.trim()||DEF;lsSave();toast('문구를 저장했어요.')};
+$('#savesc').onclick=()=>{S.sc={on:$('#scon').checked,name:$('#scname').value.trim()||'배송문자'};lsSave();render();toast(S.sc.on?'이제 문자 버튼이 단축어로 바로 보내요.':'문자 버튼이 문자앱을 열어요.')};
+$('#exp').onclick=()=>{const t=exportText();try{navigator.clipboard.writeText(t).then(()=>toast('백업 내용을 복사했어요. 메모 앱에 붙여넣어 두세요.'),()=>{$('#imp').value=t;toast('복사가 안 돼서 아래 칸에 넣어뒀어요.')})}catch(e){$('#imp').value=t}};
+$('#doimp').onclick=()=>{if(importData($('#imp').value)){$('#imp').value='';show('book')}};
+
+render();
+startDb();
+}
+</script>
+</body>
+</html>
